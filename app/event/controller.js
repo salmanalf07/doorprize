@@ -24,6 +24,26 @@ module.exports = {
   datatable: async (req, res) => {
     try {
       const session = req.session.user;
+      
+    const availableEvents = await Event.count({
+      where:
+        session.otoritas === "user"
+          ? { user_id: session.id }
+          : {},
+    });
+
+    if (availableEvents === 0) {
+      const limit = parseInt(req.query.length) || 10;
+
+      return res.json({
+        data: [],
+        page: 0,
+        limit: limit,
+        iTotalRecords: 0,
+        iTotalDisplayRecords: 0,
+      });
+    }
+
       const limit = parseInt(req.query.length) || 10;
       const search = req.query.search["value"] || "";
 
@@ -53,18 +73,21 @@ module.exports = {
         var orderColumn = req.query.columns[ColumnId]["data"];
         var order = req.query.order["0"]["dir"];
       }
+      
       const totalRows = await Event.count({
         where: where,
       });
-      const totalPage = Math.ceil(totalRows / limit);
-      const page = Math.min(parseInt(req.query.start) / limit, totalPage - 1);
-      const offset = page * limit;
+
+      const offset = Math.max(parseInt(req.query.start, 10) || 0, 0);
+      const page = Math.floor(offset / limit);
+
       const result = await Event.findAll({
         where: where,
         offset: offset,
         limit: limit,
         order: [[orderColumn, order]],
       });
+
 
       res.json({
         data: result,

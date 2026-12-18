@@ -25,10 +25,32 @@ module.exports = {
     }
   },
 
-  datatable: async (req, res) => {
-    try {
-      const session = req.session.user;
+  
+datatable: async (req, res) => {
+  try {
+    const session = req.session.user;
+
+    const availableEvents = await Event.count({
+      where:
+        session.otoritas === "user"
+          ? { user_id: session.id }
+          : {},
+    });
+
+    if (availableEvents === 0) {
       const limit = parseInt(req.query.length) || 10;
+
+      return res.json({
+        data: [],
+        page: 0,
+        limit: limit,
+        iTotalRecords: 0,
+        iTotalDisplayRecords: 0,
+      });
+    }
+
+    const limit = parseInt(req.query.length) || 10;
+
       const search = req.query.search["value"] || "";
 
       let where = {
@@ -71,9 +93,9 @@ module.exports = {
         ],
         where: where,
       });
-      const totalPage = Math.ceil(totalRows / limit);
-      const page = Math.min(parseInt(req.query.start) / limit, totalPage - 1);
-      const offset = page * limit;
+      const start = Math.max(0, parseInt(req.query.start, 10) || 0);
+      const offset = start;
+      const page = Math.floor(start / limit);
       const result = await Participant.findAll({
         include: [
           {

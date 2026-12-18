@@ -17,39 +17,136 @@ module.exports = {
     }
   },
 
-  names: async (req, res) => {
-    const event = req.body.event;
-    const doorprize = req.body.doorprize;
+  
+names: async (req, res) => {
+  const { event, doorprize, qty } = req.body;
+  const requestedQty = Math.max(1, Number(qty) || 1);
+
+  try {
+    const selectedDoorprize = await DoorprizeModel.findByPk(doorprize);
+
+    if (!selectedDoorprize) {
+      return res.status(404).json({
+        msg: "DOORPRIZE_NOT_FOUND",
+        message: "Data hadiah tidak ditemukan.",
+        data: [],
+      });
+    }
+
+    // Baca konfigurasi Priority hadiah.
+    let priorityIds = [];
+
     try {
-      const priority = await DoorprizeModel.findByPk(doorprize);
-      var Prioritys = JSON.parse(priority.priority);
-      const whereClause = {};
-      if (!Prioritys.find((item) => item === 1)) {
-        whereClause.priorityId = Prioritys;
-      }
-      const names = await Participant.findAll({
-        attributes: ["id", "name"],
-        include: {
+      priorityIds = JSON.parse(selectedDoorprize.priority || "[]")
+        .map(Number);
+    } catch (error) {
+      return res.status(400).json({
+        msg: "INVALID_PRIORITY",
+        message: "Konfigurasi kategori hadiah tidak valid.",
+        data: [],
+      });
+    }
+
+    const isAllPriority = priorityIds.includes(1);
+
+    // Ambil seluruh peserta aktif dari Event yang dipilih.
+    const participants = await Participant.findAll({
+      attributes: [
+        "id",
+        "name",
+        "priorityId",
+        "doorprize_id",
+        "skip",
+      ],
+      include: [
+        {
           model: Event,
+          attributes: ["id", "nameEvent"],
           where: {
             nameEvent: event,
           },
+          required: true,
         },
-        where: {
-          doorprize_id: null,
-          skip: null,
-          ...whereClause,
-        },
-      });
+      ],
+    });
 
-      res.json({
-        msg: "200",
-        data: names,
-      });
-    } catch (err) {
-      console.log(err);
+    // Periksa kecocokan Priority.
+    const priorityMatched = participants.filter((participant) => {
+      return isAllPriority ||
+        priorityIds.includes(Number(participant.priorityId));
+    });
+
+    // Peserta yang sudah menang.
+    const alreadyWon = participants.filter(
+      (participant) => participant.doorprize_id !== null
+    );
+
+    // Peserta yang berstatus Skip.
+    const skipped = participants.filter(
+      (participant) => Number(participant.skip) === 1
+    );
+
+    // Peserta yang memenuhi semua syarat Draw.
+    const eligible = participants.filter((participant) => {
+      const priorityOK =
+        isAllPriority ||
+        priorityIds.includes(Number(participant.priorityId));
+
+      return (
+        priorityOK &&
+        participant.doorprize_id === null &&
+        participant.skip === null
+      );
+    });
+
+    let reason = null;
+
+    if (eligible.length < requestedQty) {
+      if (eligible.length === 0) {
+        if (priorityMatched.length === 0) {
+          reason = "PRIORITY_MISMATCH";
+        } else if (
+          skipped.length === participants.length &&
+          participants.length > 0
+        ) {
+          reason = "ALL_SKIPPED";
+        } else if (
+          alreadyWon.length === participants.length &&
+          participants.length > 0
+        ) {
+          reason = "ALL_WON";
+        } else {
+          reason = "NO_ELIGIBLE_PARTICIPANTS";
+        }
+      } else {
+        reason = "INSUFFICIENT_PARTICIPANTS";
+      }
     }
-  },
+
+    return res.json({
+      msg: "200",
+      reason: reason,
+      data: eligible,
+      stats: {
+        total: participants.length,
+        priorityMatched: priorityMatched.length,
+        alreadyWon: alreadyWon.length,
+        skipped: skipped.length,
+        available: eligible.length,
+        requested: requestedQty,
+      },
+    });
+  } catch (err) {
+    console.error("Draw names error:", err);
+
+    return res.status(500).json({
+      msg: "ERROR",
+      message: "Terjadi kesalahan saat memeriksa peserta Draw.",
+      data: [],
+    });
+  }
+},
+
 
   save: async (req, res) => {
     const { event, doorprize, draw, skip } = req.body;

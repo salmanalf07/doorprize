@@ -77,11 +77,7 @@
                       </button>
                     </div>
                     <div id="start" class="text-center">
-                      <button
-                        type="button"
-                        class="btn btn-primary w-150"
-                        onclick="start('<%= qty %>','start')"
-                      >
+                      <button type="button" id="btn-start" class="btn btn-primary w-150" disabled onclick="start('<%= qty %>','start')">
                         Start
                       </button>
                     </div>
@@ -131,6 +127,46 @@
     </main>
     <!-- End #main -->
 
+    <!-- Draw Notification Modal -->
+<div
+  class="modal fade"
+  id="drawNoticeModal"
+  tabindex="-1"
+  aria-labelledby="drawNoticeTitle"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="drawNoticeTitle">
+          Informasi Doorprize
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+
+      <div class="modal-body">
+        <p id="drawNoticeMessage" class="mb-3"></p>
+        <div id="drawNoticeStats" class="small"></div>
+      </div>
+
+      <div class="modal-footer">
+        <a
+          href="/event/<%= event %>"
+          class="btn btn-primary"
+        >
+          Kembali ke Event
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End Draw Notification Modal -->
+
     <!-- Vendor JS Files -->
     <script src="assets/vendor/apexcharts/apexcharts.min.js"></script>
     <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -142,24 +178,118 @@
     <script src="assets/js/names.js"></script>
     <script src="assets/js/rand.js"></script>
     <script>
-      var NAMES;
-      $(document).ready(function () {
-        $.ajax({
-          url: "draw/getName",
-          method: "POST",
-          data: { event: "<%= event %>", doorprize: "<%= doorprize %>" },
-          dataType: "JSON",
-          success: function (data) {
-            // console.log(data.name);
-            NAMES = data.data;
-            console.log(NAMES);
-            if (data.data.length <= "<%= qty %>") {
-              window.alert("Jumlah Partisipan Kurang");
-              window.location.replace("/event/" + "<%= event %>");
+      var NAMES = [];
+
+        function showDrawNotice(title, message, stats) {
+          document.getElementById("drawNoticeTitle").textContent = title;
+          document.getElementById("drawNoticeMessage").textContent = message;
+
+          const statsElement = document.getElementById("drawNoticeStats");
+
+          if (stats) {
+            statsElement.innerHTML = `
+              <hr>
+              <div>Total peserta: <strong>${stats.total}</strong></div>
+              <div>Sesuai kategori hadiah: <strong>${stats.priorityMatched}</strong></div>
+              <div>Sudah menang: <strong>${stats.alreadyWon}</strong></div>
+              <div>Peserta Skip: <strong>${stats.skipped}</strong></div>
+              <div>Peserta tersedia: <strong>${stats.available}</strong></div>
+              <div>Jumlah yang diminta: <strong>${stats.requested}</strong></div>
+            `;
+          } else {
+            statsElement.innerHTML = "";
+          }
+
+          const modal = new bootstrap.Modal(
+            document.getElementById("drawNoticeModal")
+          );
+
+          modal.show();
+        }
+
+        $(document).ready(function () {
+          $.ajax({
+            url: "draw/getName",
+            method: "POST",
+            data: {
+              event: "<%= event %>",
+              doorprize: "<%= doorprize %>",
+              qty: "<%= qty %>"
+            },
+            dataType: "JSON",
+
+            success: function (response) {
+              NAMES = response.data || [];
+
+              console.log("Peserta tersedia:", NAMES);
+              console.log("Statistik peserta:", response.stats);
+
+              // Jika server mengembalikan error
+              if (response.msg !== "200") {
+                showDrawNotice(
+                  "Terjadi Kesalahan",
+                  response.message || "Gagal memeriksa peserta Draw.",
+                  response.stats
+                );
+                return;
+              }
+
+              // Jika jumlah peserta memenuhi syarat
+              if (
+                response.reason === null &&
+                NAMES.length >= Number("<%= qty %>")
+              ) {
+                $("#btn-start").prop("disabled", false);
+                return;
+              }
+
+              // Jika peserta tidak memenuhi syarat
+              let title = "Peserta Tidak Memenuhi Syarat";
+              let message = "Pengundian belum dapat dilakukan.";
+
+              switch (response.reason) {
+                case "ALL_WON":
+                  title = "Semua Peserta Sudah Menang";
+                  message = "Semua peserta dalam Event ini sudah mendapatkan hadiah.";
+                  break;
+
+                case "ALL_SKIPPED":
+                  title = "Semua Peserta Berstatus Skip";
+                  message = "Semua peserta sudah dilewati dan tidak dapat mengikuti Draw kembali.";
+                  break;
+
+                case "PRIORITY_MISMATCH":
+                  title = "Kategori Hadiah Tidak Sesuai";
+                  message = "Tidak ada peserta yang sesuai dengan kategori Priority hadiah ini.";
+                  break;
+
+                case "INSUFFICIENT_PARTICIPANTS":
+                  title = "Jumlah Peserta Tidak Mencukupi";
+                  message = "Peserta yang memenuhi syarat lebih sedikit daripada jumlah hadiah yang akan diundi.";
+                  break;
+
+                case "NO_ELIGIBLE_PARTICIPANTS":
+                  title = "Tidak Ada Peserta Tersedia";
+                  message = "Tidak ada peserta yang memenuhi seluruh persyaratan Draw.";
+                  break;
+
+                default:
+                  message = response.message || message;
+              }
+
+              showDrawNotice(title, message, response.stats);
+            },
+
+            error: function (xhr) {
+              console.error("Draw AJAX error:", xhr.responseText);
+
+              showDrawNotice(
+                "Gagal Memeriksa Peserta",
+                "Terjadi kesalahan saat menghubungi server. Silakan coba kembali."
+              );
             }
-          },
+          });
         });
-      });
       $("#formDraw").on("submit", function (e) {
         e.preventDefault();
         $.ajax({

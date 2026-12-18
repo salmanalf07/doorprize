@@ -53,21 +53,96 @@
   * Author: BootstrapMade.com
   * License: https://bootstrapmade.com/license/
   ======================================================== -->
+
+  
+<style>
+  
+/* Sidebar animation and width */
+@media (min-width: 1200px) {
+  #sidebar {
+    width: 220px;
+    transition: left .35s ease;
+  }
+
+  #main,
+  #footer {
+    margin-left: 220px;
+    transition: margin-left .35s ease;
+  }
+
+  body.toggle-sidebar #sidebar {
+    left: -220px;
+  }
+
+  body.toggle-sidebar #main,
+  body.toggle-sidebar #footer {
+    margin-left: 0;
+  }
+}
+
+/* BINUS logo as sidebar toggle */
+#header .logo {
+  cursor: pointer;
+  transition: transform .35s ease;
+}
+
+#header .logo img {
+  max-width: 100%;
+}
+
+#header .logo:hover {
+  opacity: .88;
+}
+
+
+/* Pertahankan ukuran font bawaan NiceAdmin */
+#sidebar .nav-link {
+  font-size: 15px;
+  padding: 12px 15px;
+}
+
+#sidebar .nav-link i {
+  font-size: 18px;
+}
+
+#sidebar .nav-content a {
+  font-size: 14px;
+  padding: 10px 15px;
+}
+
+
+
+</style>
+
   </head>
 
   <body>
     <!-- ======= Header ======= -->
     <header id="header" class="header fixed-top d-flex align-items-center">
-      <div class="d-flex align-items-center justify-content-between">
-        <a href="/" class="logo d-flex align-items-center">
+      
+      
+      <div class="d-flex align-items-center">
+
+        <!-- Logo BINUS sebagai tombol Sidebar -->
+        <a
+          href="#"
+          id="binusSidebarToggle"
+          class="logo d-flex align-items-center"
+          title="Buka / Tutup Menu"
+          aria-label="Buka atau tutup menu navigasi"
+          aria-expanded="true"
+        >
           <img src="/assets/img/ribbon.svg" style="margin-top: -2px" />
+
           <div>
-            <img src="/assets/img/binus.png" class="img-100" alt="" />
+            <img src="/assets/img/binus.png" class="img-100" alt="BINUS University" />
             <p class="jargon">People Innovation Excellence</p>
           </div>
         </a>
-        <!-- <i class="bi bi-list toggle-sidebar-btn"></i> -->
+
       </div>
+
+
       <!-- End Logo -->
 
       <nav class="header-nav ms-auto">
@@ -124,5 +199,29 @@
       <!-- End Icons Navigation -->
     </header>
     <!-- End Header -->
+    
+      <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const logoToggle = document.getElementById("binusSidebarToggle");
+
+        if (!logoToggle) return;
+
+        logoToggle.addEventListener("click", function (event) {
+          event.preventDefault();
+
+          // Toggle sidebar menggunakan mekanisme bawaan NiceAdmin.
+          document.body.classList.toggle("toggle-sidebar");
+
+          const isClosed =
+            document.body.classList.contains("toggle-sidebar");
+
+          logoToggle.setAttribute(
+            "aria-expanded",
+            String(!isClosed)
+          );
+        });
+      });
+      </script>
+
   </body>
 </html>

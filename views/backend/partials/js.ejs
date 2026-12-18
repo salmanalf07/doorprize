@@ -1,3 +1,4 @@
+
 <!-- Vendor JS Files -->
 <script src="/assets/vendor/apexcharts/apexcharts.min.js"></script>
 <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -7,18 +8,44 @@
 <script src="/assets/vendor/simple-datatables/simple-datatables.js"></script>
 <script src="/assets/vendor/tinymce/tinymce.min.js"></script>
 <script src="/assets/vendor/php-email-form/validate.js"></script>
+
 <!-- Main JS All -->
 <script src="/assets/js/scriptAll.js"></script>
 <script src="/assets/js/jquery-3.5.1.js"></script>
+
 <!-- moment.js -->
 <script src="/assets/js/moment.min.js"></script>
+
 <!-- datatable -->
 <script src="/assets/js/datatable/jquery.dataTables.min.js"></script>
 <script src="/assets/js/datatable/dataTables.bootstrap5.min.js"></script>
+
 <!-- select2 -->
 <script src="/assets/js/select2/select2.min.js"></script>
 
 <!-- Template Main JS File -->
 <script src="/assets/js/main.js"></script>
+
+<!-- Premium Sidebar Toggle Animation -->
+<script>
+(function () {
+  const button = document.getElementById("premiumSidebarToggle");
+
+  if (!button) return;
+
+  button.addEventListener("click", function () {
+    button.classList.toggle("is-closed");
+
+    button.classList.remove("animate");
+    void button.offsetWidth;
+    button.classList.add("animate");
+
+    setTimeout(() => {
+      button.classList.remove("animate");
+    }, 600);
+  });
+})();
+</script>
+
 </body>
 </html>
